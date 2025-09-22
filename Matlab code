@@ -1,0 +1,43 @@
+% Parameters
+A = 1;
+T = 1;
+Fs = 100; % Sampling frequency
+t = 0:1/Fs:10*T; % Time vector
+N = length(t);
+bits = randi([0,1],1,10); % Random binary sequence
+Xk = A*(2*bits - 1); % BPSK modulation: 0 -> -A, 1 -> +A
+
+% Generate signal x(t)
+x = zeros(1,N);
+for k = 1:10
+    pulse = rectangularPulse((k-1)*T, k*T, t);
+    x = x + Xk(k)*pulse;
+end
+
+% Compute PSD using Welch's method
+[pxx, f] = pwelch(x, [], [], [], Fs, 'twosided');
+f = f - Fs/2; % Center frequency around 0
+pxx = fftshift(pxx);
+
+% Theoretical PSD
+f_theoretical = linspace(-Fs/2, Fs/2, 1000);
+Sx = A^2 * T * (sinc(f_theoretical * T)).^2;
+
+% Plot
+figure;
+subplot(2,1,1);
+plot(t, x);
+title('BPSK Signal');
+xlabel('Time (s)');
+ylabel('Amplitude');
+grid on;
+
+subplot(2,1,2);
+plot(f, 10*log10(pxx), 'b', 'DisplayName', 'Empirical PSD');
+hold on;
+plot(f_theoretical, 10*log10(Sx), 'r--', 'DisplayName', 'Theoretical PSD');
+title('Power Spectral Density');
+xlabel('Frequency (Hz)');
+ylabel('PSD (dB/Hz)');
+legend;
+grid on;
